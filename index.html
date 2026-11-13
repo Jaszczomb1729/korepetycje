@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Korepetycje">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Korepetycje</title>
+<style>
+:root{
+  --bg:#f2f2f7;--card:#fff;--text:#111114;--muted:#6c6c72;--line:#dedee3;--fill:#e8e8ed;
+  --accent:#2563eb;--good:#15a34a;--bad:#dc2626;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#9a9aa1;--line:#323236;--fill:#2c2c2e;
+  --accent:#5b8fff;--good:#30d158;--bad:#ff5a50}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.02em}
+#act{width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none;padding:0}
+#act svg{width:20px;height:20px}
+main{padding:4px 16px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;overflow:hidden}
+.list .row+.row{border-top:.5px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:56px}
+.tap{cursor:pointer}
+.tap:active{background:var(--fill)}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.muted{color:var(--muted)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.chk{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;color:transparent;padding:0;transition:background .15s,border-color .15s}
+.chk svg{width:16px;height:16px}
+.done .chk{background:var(--good);border-color:var(--good);color:#fff}
+.done .amt{color:var(--good)}
+.sec{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:22px 4px 7px;display:flex;justify-content:space-between}
+.sec.today{color:var(--accent)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.weeknav>div{text-align:center}
+.weeknav b{display:block;font-size:17px}
+.weeknav small{color:var(--muted);font-size:13px}
+.navb{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center;padding:0}
+.navb svg{width:18px;height:18px}
+.sum{display:grid;grid-template-columns:1fr 1fr}
+.sum>div{padding:14px 16px}
+.sum>div+div{border-left:.5px solid var(--line)}
+.sum small{display:block;color:var(--muted);font-size:13px}
+.sum b{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin:2px 0}
+.sum span{color:var(--muted);font-size:14px}
+.sum .g b{color:var(--good)}
+.badge{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--fill);color:var(--muted);white-space:nowrap;font-weight:500}
+.badge.owe{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.badge.over{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.empty{text-align:center;color:var(--muted);padding:44px 24px;line-height:1.5}
+.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:2px -16px 12px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:0;background:var(--card);padding:8px 14px;border-radius:999px;white-space:nowrap;font-size:15px}
+.chip.on{background:var(--accent);color:#fff}
+.range{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.range label span{display:block;font-size:13px;color:var(--muted);margin:0 4px 4px}
+.hero{padding:18px 18px 16px}
+.hero small{color:var(--muted);font-size:14px}
+.hero .big{font-size:36px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:.5px solid var(--line);padding-top:12px}
+.kv small{display:block;font-size:12px}
+.kv b{font-variant-numeric:tabular-nums;font-size:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:10px 14px;text-align:right;font-size:15px}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td:first-child,th:first-child{text-align:left}
+tr+tr td{border-top:.5px solid var(--line)}
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:var(--card);
+  background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;border:0;background:none;color:var(--muted);font-size:11px;font-weight:500;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar button.on{color:var(--accent)}
+.tabbar svg{width:25px;height:25px}
+/* arkusz */
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0);transition:background .25s}
+.ov.in{background:rgba(0,0,0,.38)}
+.sheet{width:100%;max-width:640px;max-height:93vh;background:var(--bg);border-radius:14px 14px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.ov.in .sheet{transform:none}
+.sh-h{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px;border-bottom:.5px solid var(--line)}
+.sh-h b{font-size:17px;text-align:center}
+.sh-h .lnk:last-child{justify-self:end}
+.sh-b{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+.lnk{border:0;background:none;color:var(--accent);font-size:17px;padding:4px 0}
+.lnk.strong{font-weight:600}
+.f{display:block;margin-bottom:16px}
+.f>span{display:block;font-size:13px;color:var(--muted);margin:0 4px 6px}
+.hint{font-size:13px;color:var(--muted);margin:6px 4px 0}
+input,select{width:100%;font:inherit;font-size:17px;padding:10px 12px;border-radius:10px;border:0;background:var(--card);color:var(--text);
+  -webkit-appearance:none;appearance:none;min-height:46px;outline:none}
+input:focus,select:focus{box-shadow:0 0 0 2px var(--accent)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238e8e93' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+input[type=date],input[type=time]{text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;margin-top:10px;font-size:17px}
+.btn.ghost{background:var(--card);color:var(--accent)}
+.btn.danger{background:var(--card);color:var(--bad)}
+.slot{display:grid;grid-template-columns:.85fr 1.1fr 1.25fr 40px;gap:6px;margin-bottom:6px}
+.slot select,.slot input{font-size:16px;padding:8px 10px;min-height:44px}
+.slot select{padding-right:26px;background-position:right 9px center}
+.x{border:0;background:var(--card);border-radius:10px;color:var(--bad);font-size:22px;padding:0;line-height:1}
+.colors{display:flex;gap:10px;flex-wrap:wrap;padding:2px 4px}
+.sw{width:34px;height:34px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 0 transparent}
+.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}
+.toggle{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:10px;padding:8px 12px;min-height:50px;margin-bottom:16px;font-size:17px}
+.toggle input{width:51px;height:31px;min-height:0;padding:0;border-radius:999px;background:var(--fill);position:relative;transition:background .2s;flex:none}
+.toggle input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.toggle input:checked{background:var(--good)}
+.toggle input:checked::after{transform:translateX(20px)}
+.toggle input:focus{box-shadow:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:14px;overflow:hidden;margin-bottom:6px}
+.stats>div{background:var(--card);padding:11px 14px}
+.stats small{display:block;font-size:12px;color:var(--muted)}
+.stats b{font-variant-numeric:tabular-nums}
+.info{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.info b{display:block;font-size:17px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;z-index:40;pointer-events:none;white-space:nowrap}
+.toast.in{opacity:1;transform:translateX(-50%)}
+.backup{margin-top:28px}
+.backup p{font-size:13px;color:var(--muted);margin:6px 4px 0}
+</style>
+</head>
+<body>
+<header><h1 id="title">Plan</h1><button id="act" aria-label="Dodaj"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 3v14M3 10h14"/></svg></button></header>
+<main id="main"></main>
+<nav class="tabbar">
+  <button data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 14.5l2 2 4-4"/></svg>Plan</button>
+  <button data-tab="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17.5 14.6c2.3.3 3.7 1.9 4 4.4"/></svg>Uczniowie</button>
+  <button data-tab="payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Wpłaty</button>
+  <button data-tab="earn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/></svg>Zarobki</button>
+</nav>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script>
+/* ---------- dane ---------- */
+const KEY = 'korepetycje-dane-v1';
+let S = load();
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.students)) return d; } catch(e){}
+  return { students: [], lessons: [], payments: [], lastBackup: null };
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Nie udało się zapisać danych'); }
+}
+
+/* ---------- narzędzia ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); };
+const today = () => ymd(new Date());
+const num = v => { const n = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? NaN : n; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtZl = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const zl = n => fmtZl.format(Math.round((n || 0) * 100) / 100);
+const hrs = min => (min / 60).toLocaleString('pl-PL', { maximumFractionDigits: 2 }) + ' h';
+const numStr = n => (n === '' || n == null) ? '' : String(n).replace('.', ',');
+const DAYS = ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'];
+const DAYS_S = ['Pon','Wt','Śr','Czw','Pt','Sob','Ndz'];
+const MON_G = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const MON_N = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const MON_S = ['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+const COLORS = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#f97316','#64748b','#84cc16'];
+const DURS = [30, 45, 60, 75, 90, 105, 120, 150, 180];
+const fmtDate = (s, year) => { const d = parse(s); return d.getDate() + ' ' + MON_G[d.getMonth()] + ((year || d.getFullYear() !== new Date().getFullYear()) ? ' ' + d.getFullYear() : ''); };
+const dowOf = s => (parse(s).getDay() + 6) % 7;
+const endTime = (t, dur) => { const [h, m] = t.split(':').map(Number); const x = h * 60 + m + dur; return pad(Math.floor(x / 60) % 24) + ':' + pad(x % 60); };
+const student = id => S.students.find(s => s.id === id);
+const durOptions = sel => { const list = DURS.includes(sel) ? DURS : [...DURS, sel].sort((a, b) => a - b);
+  return list.map(d => `<option value="${d}" ${d === sel ? 'selected' : ''}>${d} min</option>`).join(''); };
+const ICON_CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+const chev = d => `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M11 3L5 9l6 6' : 'M7 3l6 6-6 6'}"/></svg>`;
+
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 1800);
+}
+
+/* ---------- obliczenia ---------- */
+const lessonValue = l => (l.rate || 0) * l.dur / 60;
+function studentStats(st){
+  const ls = S.lessons.filter(l => l.studentId === st.id && l.done);
+  const min = ls.reduce((a, l) => a + l.dur, 0);
+  const earned = ls.reduce((a, l) => a + lessonValue(l), 0);
+  const paid = S.payments.filter(p => p.studentId === st.id).reduce((a, p) => a + p.amount, 0);
+  return { count: ls.length, min, earned, paid, balance: earned - paid };
+}
+function balanceBadge(st){
+  const s = studentStats(st);
+  if (s.balance > 0.005) return `<span class="badge owe">do zapłaty ${zl(s.balance)}</span>`;
+  if (s.balance < -0.005) return `<span class="badge over">nadpłata ${zl(-s.balance)}</span>`;
+  return s.count ? '<span class="badge">rozliczony</span>' : '';
+}
+// wszystkie zajęcia w danym dniu: stałe terminy + zapisane lekcje
+function occurrences(date){
+  const dow = dowOf(date), out = [], used = new Set();
+  for (const st of S.students){
+    for (const sl of st.slots || []){
+      if (sl.day !== dow) continue;
+      const rec = S.lessons.find(l => l.studentId === st.id && l.date === date && l.slot === sl.id);
+      if (!rec && (st.archived || (st.since && date < st.since))) continue;
+      if (rec) used.add(rec.id);
+      out.push({ key: date + '|' + st.id + '|' + sl.id, date, student: st, slot: sl, rec,
+        time: rec ? rec.time : sl.time, dur: rec ? rec.dur : sl.dur,
+        rate: rec ? rec.rate : st.rate, done: !!(rec && rec.done) });
+    }
+  }
+  for (const l of S.lessons){
+    if (l.date !== date || used.has(l.id)) continue;
+    const st = student(l.studentId); if (!st) continue;
+    out.push({ key: date + '|' + l.id, date, student: st, rec: l, extra: !l.slot, time: l.time, dur: l.dur, rate: l.rate, done: !!l.done });
+  }
+  return out.sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/* ---------- arkusz (okno od dołu) ---------- */
+function sheet(title, body, onSave, saveLabel = 'Zapisz'){
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="sheet" role="dialog"><div class="sh-h"><button class="lnk" data-x>Anuluj</button><b>${title}</b>
+    <button class="lnk strong" data-s ${onSave ? '' : 'style="visibility:hidden"'}>${saveLabel}</button></div><div class="sh-b">${body}</div></div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
+  const close = () => { ov.classList.remove('in'); setTimeout(() => ov.remove(), 280); };
+  ov.querySelector('[data-x]').onclick = close;
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  if (onSave) ov.querySelector('[data-s]').onclick = () => { if (onSave(ov) !== false){ close(); save(); render(); } };
+  return { el: ov, close, q: s => ov.querySelector(s) };
+}
+
+/* ---------- widok: Plan ---------- */
+let weekStart = monday(new Date());
+function weekLabel(){
+  const a = weekStart, b = addDays(weekStart, 6);
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()} ${MON_G[a.getMonth()]}`
+    : `${a.getDate()} ${MON_S[a.getMonth()]} – ${b.getDate()} ${MON_S[b.getMonth()]}`;
+}
+let occMap = {};
+function viewPlan(){
+  occMap = {};
+  const t = today(), isCur = ymd(weekStart) === ymd(monday(new Date()));
+  let doneMin = 0, doneZl = 0, planMin = 0, planZl = 0, days = '';
+  for (let i = 0; i < 7; i++){
+    const d = ymd(addDays(weekStart, i)), occ = occurrences(d);
+    if (!occ.length) continue;
+    days += `<div class="sec ${d === t ? 'today' : ''}"><span>${DAYS[i]}, ${parse(d).getDate()} ${MON_S[parse(d).getMonth()]}</span>${d === t ? '<span>dziś</span>' : ''}</div><div class="card list">`;
+    for (const o of occ){
+      occMap[o.key] = o;
+      const v = (o.rate || 0) * o.dur / 60;
+      planMin += o.dur; planZl += v; if (o.done){ doneMin += o.dur; doneZl += v; }
+      days += `<div class="row tap ${o.done ? 'done' : ''}" data-k="${o.key}">
+        <span class="dot" style="background:${o.student.color}"></span>
+        <div class="grow"><div class="name">${esc(o.student.name)}</div>
+        <div class="sub">${o.time}–${endTime(o.time, o.dur)} · ${hrs(o.dur)}${o.extra ? ' · dodatkowe' : ''}</div></div>
+        <div class="amt">${zl(v)}</div>
+        <button class="chk" data-chk="${o.key}" aria-label="Odbyta">${ICON_CHECK}</button></div>`;
+    }
+    days += '</div>';
+  }
+  let html = `<div class="weeknav"><button class="navb" data-w="-1" aria-label="Poprzedni tydzień">${chev(-1)}</button>
+    <div><b>${weekLabel()}</b>${isCur ? '<small>ten tydzień</small>' : '<button class="lnk" style="font-size:14px" data-w="0">wróć do bieżącego</button>'}</div>
+    <button class="navb" data-w="1" aria-label="Następny tydzień">${chev(1)}</button></div>
+    <div class="card sum"><div class="g"><small>Odbyte</small><b>${zl(doneZl)}</b><span>${hrs(doneMin)}</span></div>
+    <div><small>Zaplanowane</small><b>${zl(planZl)}</b><span>${hrs(planMin)}</span></div></div>`;
+  if (days) html += days;
+  else if (!S.students.length) html += `<div class="empty"><b>Zacznij od uczniów</b>Dodaj ucznia w zakładce „Uczniowie” i ustaw jego stałe terminy. Zajęcia same pojawią się w planie każdego tygodnia.</div>`;
+  else html += `<div class="empty"><b>Brak zajęć w tym tygodniu</b>Plusem u góry dodasz zajęcia poza stałym planem.</div>`;
+  return { title: 'Plan', action: () => extraLessonSheet(), html, bind(){
+    $('#main').onclick = e => {
+      const w = e.target.closest('[data-w]');
+      if (w){ const n = +w.dataset.w; weekStart = n === 0 ? monday(new Date()) : addDays(weekStart, 7 * n); render(); return; }
+      const c = e.target.closest('[data-chk]');
+      if (c){ toggleLesson(occMap[c.dataset.chk]); return; }
+      const r = e.target.closest('[data-k]');
+      if (r) lessonSheet(occMap[r.dataset.k]);
+    };
+  }};
+}
+function toggleLesson(o){
+  if (o.rec){
+    if (o.rec.slot && o.rec.done) S.lessons = S.lessons.filter(l => l !== o.rec);
+    else o.rec.done = !o.rec.done;
+  } else {
+    S.lessons.push({ id: uid(), studentId: o.student.id, date: o.date, time: o.time, dur: o.dur, rate: o.student.rate, slot: o.slot.id, done: true });
+  }
+  if (navigator.vibrate) navigator.vibrate(8);
+  save(); render();
+}
+function lessonSheet(o){
+  const sh = sheet('Zajęcia', `
+    <div class="info"><b>${esc(o.student.name)}</b><span class="muted">${DAYS[dowOf(o.date)]}, ${fmtDate(o.date)}${o.extra ? ' · dodatkowe' : ''}</span></div>
+    <label class="toggle">Odbyte<input type="checkbox" id="l-done" ${o.done ? 'checked' : ''}></label>
+    <label class="f"><span>Godzina</span><input type="time" id="l-time" value="${o.time}"></label>
+    <label class="f"><span>Czas trwania</span><select id="l-dur">${durOptions(o.dur)}</select></label>
+    <label class="f"><span>Stawka za godzinę (zł)</span><input id="l-rate" inputmode="decimal" value="${numStr(o.rate)}"></label>
+    <p class="hint">Zmiany dotyczą tylko tych jednych zajęć. Stały termin zmienisz w karcie ucznia.</p>
+    ${o.rec && !o.slot ? '<button class="btn danger" data-del>Usuń te zajęcia</button>' : ''}`,
+  ov => {
+    const done = ov.querySelector('#l-done').checked, time = ov.querySelector('#l-time').value || o.time,
+      dur = +ov.querySelector('#l-dur').value, rate = num(ov.querySelector('#l-rate').value);
+    if (isNaN(rate) || rate < 0){ toast('Podaj poprawną stawkę'); return false; }
+    if (o.rec){
+      if (o.rec.slot && !done) S.lessons = S.lessons.filter(l => l !== o.rec);
+      else Object.assign(o.rec, { time, dur, rate, done });
+    } else if (done){
+      S.lessons.push({ id: uid(), studentId: o.student.id, date: o.date, time, dur, rate, slot: o.slot.id, done: true });
+    }
+  });
+  const del = sh.q('[data-del]');
+  if (del) del.onclick = () => { if (confirm('Usunąć te zajęcia?')){ S.lessons = S.lessons.filter(l => l !== o.rec); save(); sh.close(); render(); } };
+}
+function extraLessonSheet(){
+  const act = S.students.filter(s => !s.archived);
+  if (!act.length){ toast('Najpierw dodaj ucznia'); return; }
+  const isCur = ymd(weekStart) === ymd(monday(new Date()));
+  const d0 = isCur ? today() : ymd(weekStart);
+  sheet('Dodatkowe zajęcia', `
+    <label class="f"><span>Uczeń</span><select id="e-st">${act.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+    <label class="f"><span>Data</span><input type="date" id="e-date" value="${d0}"></label>
+    <label class="f"><span>Godzina</span><input type="time" id="e-time" value="16:00"></label>
+    <label class="f"><span>Czas trwania</span><select id="e-dur">${durOptions(60)}</select></label>
+    <label class="toggle">Już odbyte<input type="checkbox" id="e-done" ${d0 <= today() ? 'checked' : ''}></label>
+    <p class="hint">Jednorazowe zajęcia poza stałym planem, np. przed sprawdzianem.</p>`,
+  ov => {
+    const st = student(ov.querySelector('#e-st').value), date = ov.querySelector('#e-date').value;
+    if (!date){ toast('Wybierz datę'); return false; }
+    S.lessons.push({ id: uid(), studentId: st.id, date, time: ov.querySelector('#e-time').value || '16:00',
+      dur: +ov.querySelector('#e-dur').value, rate: st.rate, done: ov.querySelector('#e-done').checked });
+  }, 'Dodaj');
+}
+
+/* ---------- widok: Uczniowie ---------- */
+function slotSummary(st){
+  return (st.slots || []).slice().sort((a, b) => a.day - b.day || a.time.localeCompare(b.time))
+    .map(s => `${DAYS_S[s.day]} ${s.time}`).join(' · ') || 'brak stałych terminów';
+}
+function viewStudents(){
+  const sorted = S.students.slice().sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  const act = sorted.filter(s => !s.archived), arch = sorted.filter(s => s.archived);
+  const row = s => `<div class="row tap" data-id="${s.id}"><span class="dot" style="background:${s.color}"></span>
+    <div class="grow"><div class="name">${esc(s.name)}</div><div class="sub">${zl(s.rate)}/h · ${slotSummary(s)}</div></div>${balanceBadge(s)}</div>`;
+  let html = '';
+  if (!S.students.length) html = `<div class="empty"><b>Brak uczniów</b>Dodaj pierwszego ucznia plusem u góry. Liczba uczniów nie jest ograniczona.</div>`;
+  if (act.length) html += `<div class="sec"><span>Aktywni · ${act.length}</span></div><div class="card list">${act.map(row).join('')}</div>`;
+  if (arch.length) html += `<div class="sec"><span>Archiwum</span></div><div class="card list">${arch.map(row).join('')}</div>`;
+  return { title: 'Uczniowie', action: () => studentSheet(), html, bind(){
+    $('#main').onclick = e => { const r = e.target.closest('[data-id]'); if (r) studentSheet(student(r.dataset.id)); };
+  }};
+}
+function studentSheet(orig){
+  const isNew = !orig;
+  const s = isNew ? { id: uid(), name: '', rate: '', color: COLORS[S.students.length % COLORS.length], slots: [], since: today(), archived: false }
+                  : JSON.parse(JSON.stringify(orig));
+  let top = '';
+  if (!isNew){
+    const st = studentStats(orig);
+    const bal = st.balance > 0.005 ? `<b style="color:var(--bad)">${zl(st.balance)}</b>` : st.balance < -0.005 ? `<b style="color:var(--good)">nadpłata ${zl(-st.balance)}</b>` : '<b>0 zł</b>';
+    top = `<div class="stats"><div><small>Odbyte zajęcia</small><b>${st.count} · ${hrs(st.min)}</b></div><div><small>Za zajęcia</small><b>${zl(st.earned)}</b></div>
+      <div><small>Wpłacono</small><b>${zl(st.paid)}</b></div><div><small>Do zapłaty</small>${bal}</div></div>
+      <button class="btn ghost" data-pay style="margin-bottom:22px">Dodaj wpłatę</button>`;
+  }
+  const sh = sheet(isNew ? 'Nowy uczeń' : 'Uczeń', `${top}
+    <label class="f"><span>Imię i nazwisko</span><input id="s-name" value="${esc(s.name)}" placeholder="np. Ania Kowalska" autocomplete="off"></label>
+    <label class="f"><span>Stawka za godzinę (zł)</span><input id="s-rate" inputmode="decimal" value="${numStr(s.rate)}" placeholder="np. 80"></label>
+    <div class="f"><span>Kolor</span><div class="colors">${COLORS.map(c => `<button type="button" class="sw ${c === s.color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="kolor"></button>`).join('')}</div></div>
+    <div class="f"><span>Stałe terminy w tygodniu</span><div id="slots"></div><button type="button" class="btn ghost" data-addslot style="margin-top:4px">+ Dodaj termin</button></div>
+    <label class="f"><span>Zajęcia od</span><input type="date" id="s-since" value="${s.since || ''}"></label>
+    <p class="hint" style="margin-top:-10px;margin-bottom:16px">Stałe terminy pokazują się w planie od tej daty.</p>
+    ${isNew ? '' : `<button class="btn ghost" data-arch>${s.archived ? 'Przywróć do aktywnych' : 'Zakończ zajęcia (do archiwum)'}</button>
+      <button class="btn danger" data-del>Usuń ucznia i jego historię</button>`}`,
+  ov => {
+    s.name = ov.querySelector('#s-name').value.trim();
+    s.rate = num(ov.querySelector('#s-rate').value);
+    s.since = ov.querySelector('#s-since').value || today();
+    if (!s.name){ toast('Wpisz imię ucznia'); return false; }
+    if (isNaN(s.rate) || s.rate < 0){ toast('Podaj stawkę za godzinę'); return false; }
+    if (isNew) S.students.push(s); else Object.assign(orig, s);
+  }, isNew ? 'Dodaj' : 'Zapisz');
+
+  const drawSlots = () => {
+    sh.q('#slots').innerHTML = s.slots.map((sl, i) => `<div class="slot" data-i="${i}">
+      <select data-f="day">${DAYS_S.map((d, j) => `<option value="${j}" ${j === sl.day ? 'selected' : ''}>${d}</option>`).join('')}</select>
+      <input type="time" data-f="time" value="${sl.time}">
+      <select data-f="dur">${durOptions(sl.dur)}</select>
+      <button type="button" class="x" data-rm="${i}" aria-label="Usuń termin">×</button></div>`).join('');
+  };
+  drawSlots();
+  sh.q('#slots').addEventListener('change', e => {
+    const i = +e.target.closest('[data-i]').dataset.i, f = e.target.dataset.f;
+    s.slots[i][f] = f === 'time' ? (e.target.value || s.slots[i].time) : +e.target.value;
+  });
+  sh.q('#slots').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b){ s.slots.splice(+b.dataset.rm, 1); drawSlots(); } });
+  sh.q('[data-addslot]').onclick = () => {
+    const last = s.slots[s.slots.length - 1];
+    s.slots.push({ id: uid(), day: last ? (last.day + 2) % 7 : 0, time: last ? last.time : '16:00', dur: last ? last.dur : 60 });
+    drawSlots();
+  };
+  sh.q('.colors').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return;
+    s.color = b.dataset.c; sh.el.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); };
+  if (!isNew){
+    sh.q('[data-pay]').onclick = () => { sh.close(); setTimeout(() => paymentSheet(null, orig.id), 200); };
+    sh.q('[data-arch]').onclick = () => { orig.archived = !orig.archived; save(); sh.close(); render();
+      toast(orig.archived ? 'Przeniesiono do archiwum' : 'Przywrócono'); };
+    sh.q('[data-del]').onclick = () => {
+      if (!confirm(`Usunąć ucznia „${orig.name}” razem z jego zajęciami i wpłatami? Tego nie da się cofnąć.\n\nJeśli chcesz zachować historię zarobków, użyj „Zakończ zajęcia”.`)) return;
+      S.students = S.students.filter(x => x !== orig);
+      S.lessons = S.lessons.filter(l => l.studentId !== orig.id);
+      S.payments = S.payments.filter(p => p.studentId !== orig.id);
+      save(); sh.close(); render();
+    };
+  }
+}
+
+/* ---------- widok: Wpłaty ---------- */
+function viewPayments(){
+  const owing = S.students.map(s => ({ s, b: studentStats(s).balance })).filter(x => x.b > 0.005).sort((a, b) => b.b - a.b);
+  let html = '';
+  if (owing.length){
+    html += `<div class="sec"><span>Do zapłaty</span><span>${zl(owing.reduce((a, x) => a + x.b, 0))}</span></div><div class="card list">` +
+      owing.map(x => `<div class="row tap" data-owe="${x.s.id}"><span class="dot" style="background:${x.s.color}"></span>
+        <div class="grow"><div class="name">${esc(x.s.name)}</div><div class="sub">dotknij, aby wpisać wpłatę</div></div>
+        <div class="amt" style="color:var(--bad)">${zl(x.b)}</div></div>`).join('') + '</div>';
+  }
+  const ps = S.payments.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  if (!ps.length){
+    html += `<div class="empty"><b>Brak wpłat</b>Plusem u góry wpiszesz przelew albo gotówkę od ucznia.</div>`;
+  } else {
+    const groups = {};
+    ps.forEach(p => (groups[p.date.slice(0, 7)] ||= []).push(p));
+    for (const [m, list] of Object.entries(groups)){
+      const [y, mm] = m.split('-').map(Number);
+      html += `<div class="sec"><span>${MON_N[mm - 1]} ${y}</span><span>${zl(list.reduce((a, p) => a + p.amount, 0))}</span></div><div class="card list">` +
+        list.map(payRow).join('') + '</div>';
+    }
+  }
+  return { title: 'Wpłaty', action: () => paymentSheet(), html, bind(){
+    $('#main').onclick = e => {
+      const o = e.target.closest('[data-owe]'); if (o){ paymentSheet(null, o.dataset.owe); return; }
+      const r = e.target.closest('[data-pid]'); if (r) paymentSheet(S.payments.find(p => p.id === r.dataset.pid));
+    };
+  }};
+}
+function payRow(p){
+  const st = student(p.studentId) || { name: '(usunięty)', color: '#999' };
+  return `<div class="row tap" data-pid="${p.id}"><span class="dot" style="background:${st.color}"></span>
+    <div class="grow"><div class="name">${esc(st.name)}</div><div class="sub">${fmtDate(p.date)}</div></div>
+    <div class="amt">${zl(p.amount)}</div></div>`;
+}
+function paymentSheet(p, presetId){
+  if (!S.students.length){ toast('Najpierw dodaj ucznia'); return; }
+  const isNew = !p;
+  const list = S.students.slice().sort((a, b) => (a.archived - b.archived) || a.name.localeCompare(b.name, 'pl'));
+  const selId = p ? p.studentId : (presetId || list[0].id);
+  const preBal = !p && presetId ? studentStats(student(presetId)).balance : 0;
+  const sh = sheet(isNew ? 'Nowa wpłata' : 'Wpłata', `
+    <label class="f"><span>Od kogo</span><select id="p-st">${list.map(s => `<option value="${s.id}" ${s.id === selId ? 'selected' : ''}>${esc(s.name)}${s.archived ? ' (archiwum)' : ''}</option>`).join('')}</select>
+      <div class="hint" id="p-bal"></div></label>
+    <label class="f"><span>Kwota (zł)</span><input id="p-amt" inputmode="decimal" value="${p ? numStr(p.amount) : (preBal > 0 ? numStr(Math.round(preBal * 100) / 100) : '')}" placeholder="0"></label>
+    <label class="f"><span>Data wpłaty</span><input type="date" id="p-date" value="${p ? p.date : today()}"></label>
+    ${isNew ? '' : '<button class="btn danger" data-del>Usuń wpłatę</button>'}`,
+  ov => {
+    const amount = num(ov.querySelector('#p-amt').value), date = ov.querySelector('#p-date').value, studentId = ov.querySelector('#p-st').value;
+    if (isNaN(amount) || amount <= 0){ toast('Wpisz kwotę'); return false; }
+    if (!date){ toast('Wybierz datę'); return false; }
+    if (isNew) S.payments.push({ id: uid(), studentId, amount, date, created: Date.now() });
+    else Object.assign(p, { studentId, amount, date });
+    toast(isNew ? 'Wpłata zapisana' : 'Zapisano');
+  }, isNew ? 'Dodaj' : 'Zapisz');
+  const showBal = () => {
+    const st = student(sh.q('#p-st').value), b = studentStats(st).balance;
+    sh.q('#p-bal').textContent = b > 0.005 ? `Do zapłaty: ${zl(b)}` : b < -0.005 ? `Nadpłata: ${zl(-b)}` : 'Rozliczony';
+  };
+  sh.q('#p-st').onchange = showBal; showBal();
+  if (!isNew) sh.q('[data-del]').onclick = () => { if (confirm('Usunąć tę wpłatę?')){ S.payments = S.payments.filter(x => x !== p); save(); sh.close(); render(); } };
+}
+
+/* ---------- widok: Zarobki ---------- */
+let range = { preset: 'month', from: null, to: null };
+function rangeDates(){
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  switch (range.preset){
+    case 'week': return [ymd(monday(n)), ymd(addDays(monday(n), 6))];
+    case 'month': return [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
+    case 'prev': return [ymd(new Date(y, m - 1, 1)), ymd(new Date(y, m, 0))];
+    case 'year': return [y + '-01-01', y + '-12-31'];
+    case 'all': {
+      const ds = [...S.payments.map(p => p.date), ...S.lessons.filter(l => l.done).map(l => l.date)].sort();
+      return [ds[0] || today(), ds[ds.length - 1] > today() ? ds[ds.length - 1] : today()];
+    }
+    default: return [range.from || today(), range.to || today()];
+  }
+}
+function viewEarn(){
+  const [from, to] = rangeDates();
+  const pays = S.payments.filter(p => p.date >= from && p.date <= to).sort((a, b) => b.date.localeCompare(a.date));
+  const less = S.lessons.filter(l => l.done && l.date >= from && l.date <= to);
+  const paid = pays.reduce((a, p) => a + p.amount, 0);
+  const earned = less.reduce((a, l) => a + lessonValue(l), 0);
+  const min = less.reduce((a, l) => a + l.dur, 0);
+  const per = {};
+  less.forEach(l => { const x = per[l.studentId] ||= { min: 0, earned: 0, paid: 0 }; x.min += l.dur; x.earned += lessonValue(l); });
+  pays.forEach(p => { const x = per[p.studentId] ||= { min: 0, earned: 0, paid: 0 }; x.paid += p.amount; });
+  const presets = [['week', 'Ten tydzień'], ['month', 'Ten miesiąc'], ['prev', 'Poprzedni miesiąc'], ['year', 'Ten rok'], ['all', 'Wszystko']];
+  let html = `<div class="chips">${presets.map(([k, l]) => `<button class="chip ${range.preset === k ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
+    <div class="range"><label><span>Od</span><input type="date" id="r-from" value="${from}"></label><label><span>Do</span><input type="date" id="r-to" value="${to}"></label></div>
+    <div class="card hero"><small>Wpłynęło (przelewy i gotówka)</small><div class="big">${zl(paid)}</div>
+      <div class="kv"><div><small class="muted">Za odbyte zajęcia</small><b>${zl(earned)}</b></div>
+      <div><small class="muted">Godziny</small><b>${hrs(min)}</b></div>
+      <div><small class="muted">Średnio za h</small><b>${min ? zl(earned / (min / 60)) : '–'}</b></div></div></div>`;
+  const ids = Object.keys(per).sort((a, b) => (per[b].earned + per[b].paid) - (per[a].earned + per[a].paid));
+  if (ids.length){
+    html += `<div class="sec"><span>Według uczniów</span></div><div class="card"><table><tr><th>Uczeń</th><th>Godz.</th><th>Zajęcia</th><th>Wpłaty</th></tr>` +
+      ids.map(id => { const st = student(id) || { name: '(usunięty)' }, x = per[id];
+        return `<tr><td>${esc(st.name)}</td><td>${(x.min / 60).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}</td><td>${zl(x.earned)}</td><td>${zl(x.paid)}</td></tr>`; }).join('') +
+      '</table></div>';
+  }
+  html += `<div class="sec"><span>Wpłaty w tym okresie · ${pays.length}</span><span>${zl(paid)}</span></div>`;
+  html += pays.length ? `<div class="card list">${pays.map(payRow).join('')}</div>` : `<div class="card"><div class="row muted">Brak wpłat w wybranym okresie</div></div>`;
+  const lb = S.lastBackup ? `Ostatnia kopia: ${fmtDate(S.lastBackup, true)}.` : 'Nie zrobiono jeszcze kopii.';
+  html += `<div class="backup"><div class="sec"><span>Kopia zapasowa</span></div>
+    <button class="btn ghost" data-exp>Zapisz kopię danych</button><button class="btn ghost" data-imp>Wczytaj kopię</button>
+    <p>Dane są zapisane tylko na tym telefonie. ${lb} Raz na jakiś czas zapisz kopię w Plikach lub iCloud.</p></div>`;
+  return { title: 'Zarobki', action: null, html, bind(){
+    $('#main').onclick = e => {
+      const c = e.target.closest('[data-p]'); if (c){ range.preset = c.dataset.p; render(); return; }
+      const r = e.target.closest('[data-pid]'); if (r){ paymentSheet(S.payments.find(p => p.id === r.dataset.pid)); return; }
+      if (e.target.closest('[data-exp]')) exportData();
+      if (e.target.closest('[data-imp]')) $('#importFile').click();
+    };
+    const onRange = () => {
+      let f = $('#r-from').value || from, t = $('#r-to').value || to;
+      if (f > t) [f, t] = [t, f];
+      range = { preset: 'custom', from: f, to: t }; render();
+    };
+    $('#r-from').onchange = onRange; $('#r-to').onchange = onRange;
+  }};
+}
+
+/* ---------- kopia zapasowa ---------- */
+async function exportData(){
+  const name = 'korepetycje-kopia-' + today() + '.json';
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const done = () => { S.lastBackup = today(); save(); render(); };
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], title: name }); done(); return; }
+  } catch (e){ if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); done();
+}
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.students) || !Array.isArray(d.lessons) || !Array.isArray(d.payments)) throw 0;
+    if (!confirm(`Wczytać kopię (${d.students.length} uczniów, ${d.payments.length} wpłat)? Obecne dane zostaną zastąpione.`)) return;
+    S = d; save(); render(); toast('Kopia wczytana');
+  } catch (err){ toast('To nie jest poprawny plik kopii'); }
+};
+
+/* ---------- start ---------- */
+let tab = 'plan';
+try { tab = localStorage.getItem(KEY + '-tab') || 'plan'; } catch(e){}
+function render(){
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const v = { plan: viewPlan, students: viewStudents, payments: viewPayments, earn: viewEarn }[tab]();
+  $('#title').textContent = v.title;
+  $('#act').style.visibility = v.action ? 'visible' : 'hidden';
+  $('#act').onclick = v.action;
+  $('#main').innerHTML = v.html;
+  v.bind && v.bind();
+}
+document.querySelector('.tabbar').onclick = e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  if (b.dataset.tab === tab && tab === 'plan') weekStart = monday(new Date());
+  tab = b.dataset.tab; try { localStorage.setItem(KEY + '-tab', tab); } catch(e){}
+  render(); window.scrollTo(0, 0);
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
