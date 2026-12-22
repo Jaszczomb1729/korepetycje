@@ -137,6 +137,19 @@ input::-webkit-date-and-time-value{text-align:left}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
   background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;transition:.25s;z-index:40;pointer-events:none;white-space:nowrap}
 .toast.in{opacity:1;transform:translateX(-50%)}
+.toast.act{pointer-events:auto;cursor:pointer;background:var(--accent);color:#fff;font-weight:600}
+.note{font-size:13px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+.note span{font-style:normal;font-weight:600}
+.cancel{opacity:.55}
+.cancel .name{text-decoration:line-through}
+.prev{background:color-mix(in srgb,var(--accent) 10%,var(--card));border-radius:12px;padding:11px 14px;margin-bottom:16px;white-space:pre-wrap;font-size:15px}
+.prev small{display:block;font-size:12px;color:var(--accent);font-weight:600;margin-bottom:3px;white-space:normal}
+textarea{width:100%;font:inherit;font-size:17px;padding:10px 12px;border-radius:10px;border:0;background:var(--card);color:var(--text);
+  -webkit-appearance:none;appearance:none;outline:none;resize:vertical;min-height:84px}
+textarea:focus{box-shadow:0 0 0 2px var(--accent)}
+.notes .row{align-items:flex-start;min-height:0}
+.notes .row small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.notes .row div{white-space:pre-wrap;font-size:15px}
 .backup{margin-top:28px}
 .backup p{font-size:13px;color:var(--muted);margin:6px 4px 0}
 </style>
@@ -194,10 +207,12 @@ const durOptions = sel => { const list = DURS.includes(sel) ? DURS : [...DURS, s
 const ICON_CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 const chev = d => `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d < 0 ? 'M11 3L5 9l6 6' : 'M7 3l6 6-6 6'}"/></svg>`;
 
-function toast(msg){
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+function toast(msg, onTap){
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (onTap ? ' act' : ''); t.textContent = msg; document.body.appendChild(t);
+  if (onTap) t.onclick = () => { t.remove(); onTap(); };
   requestAnimationFrame(() => t.classList.add('in'));
-  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 1800);
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, onTap ? 3500 : 1800);
 }
 
 /* ---------- obliczenia ---------- */
@@ -226,13 +241,14 @@ function occurrences(date){
       if (rec) used.add(rec.id);
       out.push({ key: date + '|' + st.id + '|' + sl.id, date, student: st, slot: sl, rec,
         time: rec ? rec.time : sl.time, dur: rec ? rec.dur : sl.dur,
-        rate: rec ? rec.rate : st.rate, done: !!(rec && rec.done) });
+        rate: rec ? rec.rate : st.rate, done: !!(rec && rec.done && !rec.cancelled), cancelled: !!(rec && rec.cancelled) });
     }
   }
   for (const l of S.lessons){
     if (l.date !== date || used.has(l.id)) continue;
     const st = student(l.studentId); if (!st) continue;
-    out.push({ key: date + '|' + l.id, date, student: st, rec: l, extra: !l.slot, time: l.time, dur: l.dur, rate: l.rate, done: !!l.done });
+    out.push({ key: date + '|' + l.id, date, student: st, rec: l, extra: !l.slot, time: l.time, dur: l.dur, rate: l.rate,
+      done: !!(l.done && !l.cancelled), cancelled: !!l.cancelled });
   }
   return out.sort((a, b) => a.time.localeCompare(b.time));
 }
@@ -271,11 +287,22 @@ function viewPlan(){
     for (const o of occ){
       occMap[o.key] = o;
       const v = (o.rate || 0) * o.dur / 60;
+      if (o.cancelled){
+        days += `<div class="row tap cancel" data-k="${o.key}">
+          <span class="dot" style="background:${o.student.color}"></span>
+          <div class="grow"><div class="name">${esc(o.student.name)}</div>
+          <div class="sub">${o.time}–${endTime(o.time, o.dur)} · dotknij, aby przywrócić</div></div>
+          <span class="badge">odwołane</span></div>`;
+        continue;
+      }
       planMin += o.dur; planZl += v; if (o.done){ doneMin += o.dur; doneZl += v; }
+      const own = o.rec && o.rec.note, prev = !own && lastNote(o.student.id, o.date, o.time);
+      const noteLine = own ? `<div class="note">${esc(own)}</div>`
+        : prev ? `<div class="note"><span>Ostatnio:</span> ${esc(prev.note)}</div>` : '';
       days += `<div class="row tap ${o.done ? 'done' : ''}" data-k="${o.key}">
         <span class="dot" style="background:${o.student.color}"></span>
         <div class="grow"><div class="name">${esc(o.student.name)}</div>
-        <div class="sub">${o.time}–${endTime(o.time, o.dur)} · ${hrs(o.dur)}${o.extra ? ' · dodatkowe' : ''}</div></div>
+        <div class="sub">${o.time}–${endTime(o.time, o.dur)} · ${hrs(o.dur)}${o.extra ? ' · dodatkowe' : ''}</div>${noteLine}</div>
         <div class="amt">${zl(v)}</div>
         <button class="chk" data-chk="${o.key}" aria-label="Odbyta">${ICON_CHECK}</button></div>`;
     }
@@ -300,38 +327,73 @@ function viewPlan(){
     };
   }};
 }
-function toggleLesson(o){
-  if (o.rec){
-    if (o.rec.slot && o.rec.done) S.lessons = S.lessons.filter(l => l !== o.rec);
-    else o.rec.done = !o.rec.done;
-  } else {
-    S.lessons.push({ id: uid(), studentId: o.student.id, date: o.date, time: o.time, dur: o.dur, rate: o.student.rate, slot: o.slot.id, done: true });
+// ostatnia notatka ucznia sprzed danych zajęć
+function lastNote(stId, date, time, excludeId){
+  return S.lessons.filter(l => l.studentId === stId && l.note && !l.cancelled && l.id !== excludeId &&
+      (l.date < date || (l.date === date && l.time < time)))
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
+}
+// zapis zajęć ze stałego planu, który niczego już nie przechowuje, jest zbędny
+function tidy(rec){
+  if (rec.slot && !rec.done && !rec.cancelled && !rec.note) S.lessons = S.lessons.filter(l => l !== rec);
+}
+function ensureRec(o){
+  if (!o.rec){
+    o.rec = { id: uid(), studentId: o.student.id, date: o.date, time: o.time, dur: o.dur, rate: o.student.rate, slot: o.slot.id, done: false };
+    S.lessons.push(o.rec);
   }
+  return o.rec;
+}
+function toggleLesson(o){
+  if (o.cancelled){ lessonSheet(o); return; }
+  const rec = ensureRec(o);
+  rec.done = !o.done;
+  tidy(rec);
   if (navigator.vibrate) navigator.vibrate(8);
   save(); render();
+  if (rec.done && !rec.note) toast('Odhaczone · dodaj notatkę', () => { const n = Object.values(occMap).find(x => x.rec === rec); if (n) lessonSheet(n); });
 }
 function lessonSheet(o){
+  const when = `${DAYS[dowOf(o.date)]}, ${fmtDate(o.date)} · ${o.time}${o.extra ? ' · dodatkowe' : ''}`;
+  if (o.cancelled){
+    const sh = sheet('Odwołane zajęcia', `
+      <div class="info"><b>${esc(o.student.name)}</b><span class="muted">${when}</span></div>
+      <p class="hint">Te zajęcia są odwołane i nie liczą się do zarobków ani planu.</p>
+      <button class="btn" data-restore>Przywróć zajęcia</button>`);
+    sh.q('[data-restore]').onclick = () => { o.rec.cancelled = false; o.rec.done = false; tidy(o.rec); save(); sh.close(); render(); toast('Przywrócono'); };
+    return;
+  }
+  const prev = lastNote(o.student.id, o.date, o.time, o.rec && o.rec.id);
   const sh = sheet('Zajęcia', `
-    <div class="info"><b>${esc(o.student.name)}</b><span class="muted">${DAYS[dowOf(o.date)]}, ${fmtDate(o.date)}${o.extra ? ' · dodatkowe' : ''}</span></div>
+    <div class="info"><b>${esc(o.student.name)}</b><span class="muted">${when}</span></div>
+    ${prev ? `<div class="prev"><small>Poprzednia notatka · ${fmtDate(prev.date)}</small>${esc(prev.note)}</div>` : ''}
+    <label class="f"><span>Notatka z tych zajęć</span><textarea id="l-note" rows="3" placeholder="Na czym skończyliśmy, co następnym razem…">${esc(o.rec && o.rec.note)}</textarea></label>
     <label class="toggle">Odbyte<input type="checkbox" id="l-done" ${o.done ? 'checked' : ''}></label>
     <label class="f"><span>Godzina</span><input type="time" id="l-time" value="${o.time}"></label>
     <label class="f"><span>Czas trwania</span><select id="l-dur">${durOptions(o.dur)}</select></label>
     <label class="f"><span>Stawka za godzinę (zł)</span><input id="l-rate" inputmode="decimal" value="${numStr(o.rate)}"></label>
     <p class="hint">Zmiany dotyczą tylko tych jednych zajęć. Stały termin zmienisz w karcie ucznia.</p>
+    ${o.slot ? '<button class="btn danger" data-cancel>Odwołaj te zajęcia</button>' : ''}
     ${o.rec && !o.slot ? '<button class="btn danger" data-del>Usuń te zajęcia</button>' : ''}`,
   ov => {
     const done = ov.querySelector('#l-done').checked, time = ov.querySelector('#l-time').value || o.time,
-      dur = +ov.querySelector('#l-dur').value, rate = num(ov.querySelector('#l-rate').value);
+      dur = +ov.querySelector('#l-dur').value, rate = num(ov.querySelector('#l-rate').value),
+      note = ov.querySelector('#l-note').value.trim();
     if (isNaN(rate) || rate < 0){ toast('Podaj poprawną stawkę'); return false; }
-    if (o.rec){
-      if (o.rec.slot && !done) S.lessons = S.lessons.filter(l => l !== o.rec);
-      else Object.assign(o.rec, { time, dur, rate, done });
-    } else if (done){
-      S.lessons.push({ id: uid(), studentId: o.student.id, date: o.date, time, dur, rate, slot: o.slot.id, done: true });
-    }
+    if (!o.rec && !done && !note) return;
+    const rec = ensureRec(o);
+    Object.assign(rec, { time, dur, rate, done, note });
+    if (!note) delete rec.note;
+    tidy(rec);
   });
   const del = sh.q('[data-del]');
   if (del) del.onclick = () => { if (confirm('Usunąć te zajęcia?')){ S.lessons = S.lessons.filter(l => l !== o.rec); save(); sh.close(); render(); } };
+  const cancel = sh.q('[data-cancel]');
+  if (cancel) cancel.onclick = () => {
+    const rec = ensureRec(o);
+    rec.cancelled = true; rec.done = false;
+    save(); sh.close(); render(); toast('Zajęcia odwołane');
+  };
 }
 function extraLessonSheet(){
   const act = S.students.filter(s => !s.archived);
@@ -382,6 +444,11 @@ function studentSheet(orig){
     top = `<div class="stats"><div><small>Odbyte zajęcia</small><b>${st.count} · ${hrs(st.min)}</b></div><div><small>Za zajęcia</small><b>${zl(st.earned)}</b></div>
       <div><small>Wpłacono</small><b>${zl(st.paid)}</b></div><div><small>Do zapłaty</small>${bal}</div></div>
       <button class="btn ghost" data-pay style="margin-bottom:22px">Dodaj wpłatę</button>`;
+    const notes = S.lessons.filter(l => l.studentId === orig.id && l.note && !l.cancelled)
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    if (notes.length) top += `<div class="f"><span>Notatki z zajęć · ${notes.length}</span><div class="card list notes">` +
+      notes.slice(0, 30).map(l => `<div class="row"><div class="grow"><small>${fmtDate(l.date)}</small><div>${esc(l.note)}</div></div></div>`).join('') +
+      '</div></div>';
   }
   const sh = sheet(isNew ? 'Nowy uczeń' : 'Uczeń', `${top}
     <label class="f"><span>Imię i nazwisko</span><input id="s-name" value="${esc(s.name)}" placeholder="np. Ania Kowalska" autocomplete="off"></label>
